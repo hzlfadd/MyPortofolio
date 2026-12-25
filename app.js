@@ -248,15 +248,19 @@ $$('.star').forEach(el=>{const s={x:0,y:0,vx:0,vy:0,a:0,va:0,g:null},r=+el.datas
   loop(el,(k,sh)=>{el.style.opacity=clamp((sh.q-.3)/.25,0,1);const nx=sheets[sheets.indexOf(sh)+1],roll=calm?0:((sh.q-1)+(nx?nx.q:0))*r*2;while(k--){if(s.g?.length){s.x+=(s.g[0]-s.x)*.4;s.y+=(s.g[1]-s.y)*.4}else{s.vx=(s.vx-s.x*.02)*.93;s.vy=(s.vy-s.y*.02)*.93;s.x+=s.vx;s.y+=s.vy}s.va*=.975;s.a+=s.va}
     el.style.transform=`translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) rotate(${(s.a+roll).toFixed(1)}deg)`})});
 
+/* a picture that fails on a bad connection gets a second try */
+const wait=ms=>new Promise(r=>setTimeout(r,ms)),get=u=>{const i=new Image();i.src=u;return i.decode().then(()=>i)};
+addEventListener('error',e=>{const i=e.target;if(i instanceof HTMLImageElement&&i.src&&!i._again){i._again=1;setTimeout(()=>{i.src=i.src},2500)}},true);
+
 /* ---------- the two title pages tear open under the pointer and show the work behind them ---------- */
 $$('.tear').forEach(cv=>{
   const sec=cv.closest('.sheet'),vid=sec.id==='video',g=cv.getContext('2d');let pat=null,busy=false,P=[],lx,ly,d=1,demo=-1,clean=true;
   const src=vid?[1,2,3,4,5,6,7].map(i=>`assets/vid${i}.jpg`):['h_var1','j_s2','i_s5','h_ibu','i_s8','j_a4','h_newmo','i_s4','j_s25','h_maulid','i_flyer','h_1691','j_s4','h_sepatah'].map(f=>`assets/s/${f}.webp`);let imgs;
-  const load=()=>{if(busy)return;busy=true;(imgs?Promise.resolve(imgs):Promise.all(src.map(u=>{const i=new Image();i.src=u;return i.decode().then(()=>i)}))).then(I=>{imgs=I;
+  const load=()=>{if(busy)return;busy=true;(imgs?Promise.resolve(imgs):Promise.all(src.map(u=>get(u).catch(()=>wait(2500).then(()=>get(u))).catch(()=>null))).then(a=>a.filter(Boolean))).then(I=>{if(!I.length)throw 0;imgs=I;
     d=Math.min(devicePixelRatio||1,1.5);const W=cv.width=Math.round(cv.clientWidth*d),H=cv.height=Math.round(cv.clientHeight*d),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
     x.fillStyle=vid?'#1b0506':'#f0ede8';x.fillRect(0,0,W,H);x.translate(W/2,H/2);x.rotate(-.12);const h=(vid?300:400)*U*d,m=22*U*d;let n=0;
     for(let y=-h*2.4,r=0;y<H*.75;y+=h+m,r++)for(let X=-W*.68-r*h*.23;X<W*.68;){const i=I[n++%I.length],w=h*i.naturalWidth/i.naturalHeight;x.fillStyle='#0003';x.fillRect(X+5*U*d,y+9*U*d,w,h);x.drawImage(i,X,y,w,h);X+=w+m}
-    pat=g.createPattern(c,'no-repeat')}).catch(()=>{})};
+    pat=g.createPattern(c,'no-repeat')}).catch(()=>setTimeout(()=>{busy=false},5000))};
   const add=(x,y,r)=>{const n=15,s=Array.from({length:n},(_,i)=>[Math.cos(i/n*6.283),Math.sin(i/n*6.283),rnd(.78,1.12)]);P.push({x,y,r,s,t:0});if(P.length>46)P.shift()};
   const at=(X,Y)=>{const r=cv.getBoundingClientRect(),x=X-r.left,y=Y-r.top,D=lx==null?99:Math.hypot(x-lx,y-ly);if(D<42*U)return;add(x,y,(96+Math.min(90,D*.5/U))*U);lx=x;ly=y};
   sec.addEventListener('pointermove',e=>{if(!calm&&e.pointerType!=='touch')at(e.clientX,e.clientY)});sec.addEventListener('pointerdown',e=>{lx=null;at(e.clientX,e.clientY)});
